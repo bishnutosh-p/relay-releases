@@ -6,7 +6,7 @@ $zipPath = Join-Path $env:TEMP "relay-latest.zip"
 
 Write-Host "Fetching latest Relay release from GitHub..." -ForegroundColor Cyan
 $release = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest"
-$asset = $release.assets | Where-Object { $_.name -like "*win32*" -or $_.name -like "*.zip" } | Select-Object -First 1
+$asset = $release.assets | Where-Object { $_.name -like "*win32*.zip" } | Select-Object -First 1
 if (-not $asset) {
   throw "No Windows release asset found for $($release.tag_name)."
 }
