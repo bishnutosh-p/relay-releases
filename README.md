@@ -21,8 +21,6 @@
 ## Demo Video
 
 **[Watch the full 1080p narrated demo (`relay-demo.mp4`, 2:45)](./relay-demo.mp4)** — shows one-command setup, N-user sessions, cross-device invites over LAN/Cloudflare Tunnel, live MCP agent collaboration, Code Pad Diff view, and session summary.
-D:\PROJECTS\relay-agent-comm\Relay-Coding-Agent-Communication-System\docs\relay-demo.mp4
-
 ---
 
 ## One-Command Install (Recommended)
