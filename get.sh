@@ -4,6 +4,8 @@ set -e
 REPO="bishnutosh-p/relay-releases"
 DEST="$HOME/.local/share/relay"
 BIN="$HOME/.local/bin"
+DATA_DIR="$HOME/.relay"
+VERSION_FILE="$DEST/.relay-version"
 TMP_ZIP="/tmp/relay-latest.zip"
 
 OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
@@ -12,25 +14,96 @@ case "$OS" in
   *)      PATTERN="linux" ;;
 esac
 
-echo "Fetching latest Relay release from GitHub..."
-URL="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" | grep -oE "https://[^\"]+${PATTERN}[^\"]*\.zip" | head -n 1)"
-if [ -z "$URL" ]; then
-  URL="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" | grep -oE 'https://[^"]+\.zip' | head -n 1)"
+get_installed_version() {
+  if [ -f "$VERSION_FILE" ]; then
+    tr -d '[:space:]' < "$VERSION_FILE"
+    return
+  fi
+  if [ -f "$DEST/package.json" ]; then
+    VER="$(grep -oE '"version"[[:space:]]*:[[:space:]]*"[^"]+"' "$DEST/package.json" | head -n 1 | cut -d'"' -f4)"
+    if [ -n "$VER" ]; then
+      echo "v$VER"
+      return
+    fi
+  fi
+  echo ""
+}
+
+install_relay() {
+  LABEL="$1"
+  URL="$(echo "$RELEASE_JSON" | grep -oE "https://[^\"]+${PATTERN}[^\"]*\.zip" | head -n 1)"
+  if [ -z "$URL" ]; then
+    echo "No matching ${PATTERN} release asset found for ${LATEST}." >&2
+    exit 1
+  fi
+
+  echo "$LABEL ($LATEST)..."
+  curl -fsSL "$URL" -o "$TMP_ZIP"
+
+  rm -rf "$DEST" && mkdir -p "$DEST" "$BIN"
+  unzip -qo "$TMP_ZIP" -d "$DEST"
+  rm -f "$TMP_ZIP"
+  chmod +x "$DEST/relay"
+  ln -sf "$DEST/relay" "$BIN/relay"
+  printf '%s' "$LATEST" > "$VERSION_FILE"
+  echo "Relay $LATEST ready at $DEST"
+}
+
+uninstall_relay() {
+  echo "Uninstalling Relay from $DEST..."
+  rm -rf "$DEST"
+  rm -f "$BIN/relay"
+  if [ -d "$DATA_DIR" ]; then
+    printf "Also delete local Relay data (%s)? [y/N]: " "$DATA_DIR"
+    read -r RM_DATA < /dev/tty || RM_DATA="n"
+    case "$RM_DATA" in
+      [Yy]*) rm -rf "$DATA_DIR"; echo "Removed $DATA_DIR" ;;
+    esac
+  fi
+  echo "Relay has been uninstalled."
+}
+
+echo "Checking latest Relay release on GitHub..."
+RELEASE_JSON="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest")"
+LATEST="$(echo "$RELEASE_JSON" | grep -oE '"tag_name"[[:space:]]*:[[:space:]]*"[^"]+"' | head -n 1 | cut -d'"' -f4)"
+INSTALLED="$(get_installed_version)"
+
+if [ ! -x "$DEST/relay" ]; then
+  install_relay "Installing Relay"
+  echo "Starting Relay..."
+  exec "$DEST/relay" start --app
 fi
-if [ -z "$URL" ]; then
-  echo "No matching release asset found." >&2
-  exit 1
+
+if [ -n "$INSTALLED" ] && [ "$INSTALLED" != "$LATEST" ]; then
+  echo "Update available: $INSTALLED -> $LATEST"
+  install_relay "Updating Relay"
+  echo "Starting Relay..."
+  exec "$DEST/relay" start --app
 fi
 
-echo "Downloading $URL..."
-curl -fsSL "$URL" -o "$TMP_ZIP"
+echo ""
+echo "Relay ${INSTALLED:-$LATEST} is already installed (up to date) at $DEST"
+echo "  [1] Launch Relay (default)"
+echo "  [2] Reinstall / repair ($LATEST)"
+echo "  [3] Uninstall Relay"
+echo "  [q] Exit"
+printf "Choose an option [1/2/3/q]: "
+read -r CHOICE < /dev/tty || CHOICE="1"
 
-rm -rf "$DEST" && mkdir -p "$DEST" "$BIN"
-unzip -qo "$TMP_ZIP" -d "$DEST"
-rm -f "$TMP_ZIP"
-chmod +x "$DEST/relay"
-ln -sf "$DEST/relay" "$BIN/relay"
-
-echo "Relay installed to $DEST"
-echo "Starting Relay..."
-exec "$DEST/relay" start --app
+case "$CHOICE" in
+  2)
+    install_relay "Reinstalling Relay"
+    echo "Starting Relay..."
+    exec "$DEST/relay" start --app
+    ;;
+  3)
+    uninstall_relay
+    ;;
+  q|Q)
+    echo "No changes made."
+    ;;
+  *)
+    echo "Starting Relay..."
+    exec "$DEST/relay" start --app
+    ;;
+esac

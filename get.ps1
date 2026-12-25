@@ -2,28 +2,116 @@ $ErrorActionPreference = "Stop"
 
 $repo = "bishnutosh-p/relay-releases"
 $dest = Join-Path $env:LOCALAPPDATA "Relay"
+$dataDir = Join-Path $env:USERPROFILE ".relay"
+$versionFile = Join-Path $dest ".relay-version"
 $zipPath = Join-Path $env:TEMP "relay-latest.zip"
 
-Write-Host "Fetching latest Relay release from GitHub..." -ForegroundColor Cyan
+function Get-InstalledVersion {
+  if (Test-Path $versionFile) {
+    return (Get-Content -Raw $versionFile).Trim()
+  }
+  $pkgPath = Join-Path $dest "package.json"
+  if (Test-Path $pkgPath) {
+    try {
+      $pkg = Get-Content -Raw $pkgPath | ConvertFrom-Json
+      if ($pkg.version) { return "v$($pkg.version)".Replace("vv", "v") }
+    } catch {}
+  }
+  return $null
+}
+
+function Add-ToUserPath([string]$dir) {
+  $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+  if (-not $userPath) {
+    [Environment]::SetEnvironmentVariable("Path", $dir, "User")
+  } elseif (($userPath -split ';') -notcontains $dir) {
+    [Environment]::SetEnvironmentVariable("Path", "$userPath;$dir", "User")
+  }
+}
+
+function Remove-FromUserPath([string]$dir) {
+  $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+  if (-not $userPath) { return }
+  $filtered = ($userPath -split ';') | Where-Object { $_ -and ($_ -ne $dir) }
+  [Environment]::SetEnvironmentVariable("Path", ($filtered -join ';'), "User")
+}
+
+function Uninstall-Relay {
+  Write-Host "Uninstalling Relay from $dest..." -ForegroundColor Yellow
+  if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
+  Remove-FromUserPath $dest
+  if (Test-Path $dataDir) {
+    $rmData = Read-Host "Also delete local Relay data ($dataDir)? [y/N]"
+    if ($rmData -match '^[Yy]') {
+      Remove-Item -Recurse -Force $dataDir
+      Write-Host "Removed $dataDir" -ForegroundColor Yellow
+    }
+  }
+  Write-Host "Relay has been uninstalled." -ForegroundColor Green
+}
+
+function Install-Relay([object]$release, [string]$actionLabel) {
+  $asset = $release.assets | Where-Object { $_.name -like "*win32*.zip" } | Select-Object -First 1
+  if (-not $asset) {
+    throw "No Windows release asset (*win32*.zip) found for $($release.tag_name)."
+  }
+
+  Write-Host "$actionLabel ($($asset.name))..." -ForegroundColor Cyan
+  Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zipPath
+
+  if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
+  New-Item -ItemType Directory -Force -Path $dest | Out-Null
+  Expand-Archive -Path $zipPath -DestinationPath $dest -Force
+  Remove-Item -Force $zipPath
+
+  Set-Content -Path $versionFile -Value $release.tag_name -NoNewline
+  Add-ToUserPath $dest
+  Write-Host "Relay $($release.tag_name) ready at $dest" -ForegroundColor Green
+}
+
+Write-Host "Checking latest Relay release on GitHub..." -ForegroundColor Cyan
 $release = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest"
-$asset = $release.assets | Where-Object { $_.name -like "*win32*.zip" } | Select-Object -First 1
-if (-not $asset) {
-  throw "No Windows release asset found for $($release.tag_name)."
+$latest = $release.tag_name
+$installed = Get-InstalledVersion
+
+if (-not (Test-Path (Join-Path $dest "relay.cmd"))) {
+  Install-Relay $release "Installing Relay $latest"
+  Write-Host "Starting Relay..." -ForegroundColor Cyan
+  & (Join-Path $dest "relay.cmd") start --app
+  return
 }
 
-Write-Host "Downloading $($asset.name)..." -ForegroundColor Cyan
-Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zipPath
-
-if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
-New-Item -ItemType Directory -Force -Path $dest | Out-Null
-Expand-Archive -Path $zipPath -DestinationPath $dest -Force
-Remove-Item -Force $zipPath
-
-$userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-if ($userPath -notlike "*$dest*") {
-  [Environment]::SetEnvironmentVariable("Path", "$userPath;$dest", "User")
+if ($installed -and ($installed -ne $latest)) {
+  Write-Host "Update available: $installed -> $latest" -ForegroundColor Yellow
+  Install-Relay $release "Updating Relay to $latest"
+  Write-Host "Starting Relay..." -ForegroundColor Cyan
+  & (Join-Path $dest "relay.cmd") start --app
+  return
 }
 
-Write-Host "Relay $($release.tag_name) installed to $dest" -ForegroundColor Green
-Write-Host "Starting Relay..." -ForegroundColor Cyan
-& (Join-Path $dest "relay.cmd") start --app
+$verLabel = if ($installed) { $installed } else { $latest }
+Write-Host ""
+Write-Host "Relay $verLabel is already installed (up to date) at $dest" -ForegroundColor Green
+Write-Host "  [1] Launch Relay (default)"
+Write-Host "  [2] Reinstall / repair ($latest)"
+Write-Host "  [3] Uninstall Relay"
+Write-Host "  [q] Exit"
+$choice = Read-Host "Choose an option [1/2/3/q]"
+
+switch ($choice.Trim().ToLower()) {
+  "2" {
+    Install-Relay $release "Reinstalling Relay $latest"
+    Write-Host "Starting Relay..." -ForegroundColor Cyan
+    & (Join-Path $dest "relay.cmd") start --app
+  }
+  "3" {
+    Uninstall-Relay
+  }
+  "q" {
+    Write-Host "No changes made."
+  }
+  default {
+    Write-Host "Starting Relay..." -ForegroundColor Cyan
+    & (Join-Path $dest "relay.cmd") start --app
+  }
+}
