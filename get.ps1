@@ -93,8 +93,11 @@ $release = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest
 $latest = $release.tag_name
 $installed = Get-InstalledVersion
 
+$noStart = ($env:RELAY_NO_START -eq "1")
+
 if (-not (Test-Path (Join-Path $dest "relay.cmd"))) {
   Install-Relay $release "Installing Relay $latest"
+  if ($noStart) { return }
   Write-Host "Starting Relay..." -ForegroundColor Cyan
   & (Join-Path $dest "relay.cmd") start --app
   return
@@ -103,8 +106,15 @@ if (-not (Test-Path (Join-Path $dest "relay.cmd"))) {
 if ($installed -and ($installed -ne $latest)) {
   Write-Host "Update available: $installed -> $latest" -ForegroundColor Yellow
   Install-Relay $release "Updating Relay to $latest"
+  if ($noStart) { return }
   Write-Host "Starting Relay..." -ForegroundColor Cyan
   & (Join-Path $dest "relay.cmd") start --app
+  return
+}
+
+if ($noStart) {
+  Register-ProtocolHandler $dest
+  Write-Host "Relay $($installed) is already installed (up to date)." -ForegroundColor Green
   return
 }
 

@@ -93,8 +93,11 @@ RELEASE_JSON="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest")
 LATEST="$(echo "$RELEASE_JSON" | grep -oE '"tag_name"[[:space:]]*:[[:space:]]*"[^"]+"' | head -n 1 | cut -d'"' -f4)"
 INSTALLED="$(get_installed_version)"
 
+NO_START="${RELAY_NO_START:-0}"
+
 if [ ! -x "$DEST/relay" ]; then
   install_relay "Installing Relay"
+  if [ "$NO_START" = "1" ]; then exit 0; fi
   echo "Starting Relay..."
   exec "$DEST/relay" start --app
 fi
@@ -102,8 +105,15 @@ fi
 if [ -n "$INSTALLED" ] && [ "$INSTALLED" != "$LATEST" ]; then
   echo "Update available: $INSTALLED -> $LATEST"
   install_relay "Updating Relay"
+  if [ "$NO_START" = "1" ]; then exit 0; fi
   echo "Starting Relay..."
   exec "$DEST/relay" start --app
+fi
+
+if [ "$NO_START" = "1" ]; then
+  register_protocol_handler
+  echo "Relay ${INSTALLED:-$LATEST} is already installed (up to date)."
+  exit 0
 fi
 
 echo ""
