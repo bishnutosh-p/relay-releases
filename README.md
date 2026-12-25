@@ -36,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/bishnutosh-p/relay-releases/main/ge
 
 ## Manual Install (No Source Clone Required)
 
-1. Download **`relay-v0.1.0.zip`** from the [Releases](https://github.com/bishnutosh-p/relay-releases/releases/latest) page and extract it.
+1. Download the zip for your OS (`win32-x64`, `linux-x64`, or `darwin-arm64`) from the [Releases](https://github.com/bishnutosh-p/relay-releases/releases/latest) page and extract it.
 2. Run the installer for your OS inside the extracted folder:
 
 **Windows (PowerShell):**
