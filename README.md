@@ -18,7 +18,23 @@
 
 ---
 
-## Install & Run (No Source Clone Required)
+## One-Command Install (Recommended)
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/bishnutosh-p/relay-releases/main/get.ps1 | iex
+```
+
+**macOS / Linux:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/bishnutosh-p/relay-releases/main/get.sh | sh
+```
+
+*(Downloads the latest release, installs `relay` to your `PATH`, and launches Relay in a desktop-style app window.)*
+
+---
+
+## Manual Install (No Source Clone Required)
 
 1. Download **`relay-v0.1.0.zip`** from the [Releases](https://github.com/bishnutosh-p/relay-releases/releases/latest) page and extract it.
 2. Run the installer for your OS inside the extracted folder:
