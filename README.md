@@ -18,6 +18,12 @@
 
 ---
 
+## Demo Video
+
+**[Watch the full 1080p narrated demo (`relay-demo.mp4`, 2:45)](./relay-demo.mp4)** — shows one-command setup, N-user sessions, cross-device invites over LAN/Cloudflare Tunnel, live MCP agent collaboration, Code Pad Diff view, and session summary.
+
+---
+
 ## One-Command Install (Recommended)
 
 **Windows (PowerShell):**
