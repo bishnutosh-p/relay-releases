@@ -36,8 +36,26 @@ function Remove-FromUserPath([string]$dir) {
   [Environment]::SetEnvironmentVariable("Path", ($filtered -join ';'), "User")
 }
 
+function Register-ProtocolHandler([string]$dir) {
+  $cmdPath = Join-Path $dir "relay.cmd"
+  $regBase = "HKCU:\Software\Classes\relay"
+  New-Item -Path $regBase -Force | Out-Null
+  Set-ItemProperty -Path $regBase -Name "(default)" -Value "URL:Relay Protocol"
+  Set-ItemProperty -Path $regBase -Name "URL Protocol" -Value ""
+  New-Item -Path "$regBase\shell\open\command" -Force | Out-Null
+  Set-ItemProperty -Path "$regBase\shell\open\command" -Name "(default)" -Value "`"$cmdPath`" `"%1`""
+}
+
+function Unregister-ProtocolHandler {
+  $regBase = "HKCU:\Software\Classes\relay"
+  if (Test-Path $regBase) {
+    Remove-Item -Path $regBase -Recurse -Force
+  }
+}
+
 function Uninstall-Relay {
   Write-Host "Uninstalling Relay from $dest..." -ForegroundColor Yellow
+  Unregister-ProtocolHandler
   if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
   Remove-FromUserPath $dest
   if (Test-Path $dataDir) {
@@ -66,7 +84,8 @@ function Install-Relay([object]$release, [string]$actionLabel) {
 
   Set-Content -Path $versionFile -Value $release.tag_name -NoNewline
   Add-ToUserPath $dest
-  Write-Host "Relay $($release.tag_name) ready at $dest" -ForegroundColor Green
+  Register-ProtocolHandler $dest
+  Write-Host "Relay $($release.tag_name) ready at $dest (relay:// links registered)" -ForegroundColor Green
 }
 
 Write-Host "Checking latest Relay release on GitHub..." -ForegroundColor Cyan

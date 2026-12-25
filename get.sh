@@ -29,6 +29,29 @@ get_installed_version() {
   echo ""
 }
 
+register_protocol_handler() {
+  if [ "$OS" = "linux" ]; then
+    APP_DIR="$HOME/.local/share/applications"
+    mkdir -p "$APP_DIR"
+    cat > "$APP_DIR/relay-handler.desktop" <<EOF
+[Desktop Entry]
+Name=Relay
+Exec=$DEST/relay %u
+Type=Application
+Terminal=true
+NoDisplay=true
+MimeType=x-scheme-handler/relay;
+EOF
+    if command -v xdg-mime >/dev/null 2>&1; then
+      xdg-mime default relay-handler.desktop x-scheme-handler/relay || true
+    fi
+  fi
+}
+
+unregister_protocol_handler() {
+  rm -f "$HOME/.local/share/applications/relay-handler.desktop"
+}
+
 install_relay() {
   LABEL="$1"
   URL="$(echo "$RELEASE_JSON" | grep -oE "https://[^\"]+${PATTERN}[^\"]*\.zip" | head -n 1)"
@@ -46,11 +69,13 @@ install_relay() {
   chmod +x "$DEST/relay"
   ln -sf "$DEST/relay" "$BIN/relay"
   printf '%s' "$LATEST" > "$VERSION_FILE"
+  register_protocol_handler
   echo "Relay $LATEST ready at $DEST"
 }
 
 uninstall_relay() {
   echo "Uninstalling Relay from $DEST..."
+  unregister_protocol_handler
   rm -rf "$DEST"
   rm -f "$BIN/relay"
   if [ -d "$DATA_DIR" ]; then
