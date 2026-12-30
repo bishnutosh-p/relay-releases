@@ -9,8 +9,11 @@
 </p>
 
 <p align="center">
+  <a href="https://relay-mcp.netlify.app">
+    <img src="https://img.shields.io/badge/Website-relay--mcp.netlify.app-3b82f6.svg" alt="Relay Website" />
+  </a>
   <a href="https://github.com/bishnutosh-p/relay-releases/releases/latest">
-    <img src="https://img.shields.io/badge/Download-Latest%20Release-3b82f6.svg" alt="Download Latest Release" />
+    <img src="https://img.shields.io/badge/Download-Latest%20Release-18181b.svg" alt="Download Latest Release" />
   </a>
   <img src="https://img.shields.io/badge/Node.js-%E2%89%A520-green.svg" alt="Node.js" />
   <img src="https://img.shields.io/badge/MCP-Streamable%20HTTP-purple.svg" alt="MCP" />
