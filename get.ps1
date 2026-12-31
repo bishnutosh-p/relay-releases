@@ -37,13 +37,16 @@ function Remove-FromUserPath([string]$dir) {
 }
 
 function Register-ProtocolHandler([string]$dir) {
-  $cmdPath = Join-Path $dir "relay.cmd"
+  $cjsPath = Join-Path $dir "relay.cjs"
+  $nodeCmd = Get-Command node -ErrorAction SilentlyContinue | Select-Object -First 1
+  $nodeExe = if ($nodeCmd) { $nodeCmd.Source } else { "node" }
   $regBase = "HKCU:\Software\Classes\relay"
   New-Item -Path $regBase -Force | Out-Null
   Set-ItemProperty -Path $regBase -Name "(default)" -Value "URL:Relay Protocol"
   Set-ItemProperty -Path $regBase -Name "URL Protocol" -Value ""
   New-Item -Path "$regBase\shell\open\command" -Force | Out-Null
-  Set-ItemProperty -Path "$regBase\shell\open\command" -Name "(default)" -Value "`"$cmdPath`" `"%1`""
+  # Invoke node.exe + relay.cjs directly so cmd.exe never splits '&' or expands '%2F'/'%3A'
+  Set-ItemProperty -Path "$regBase\shell\open\command" -Name "(default)" -Value "`"$nodeExe`" `"$cjsPath`" `"%1`""
 }
 
 function Unregister-ProtocolHandler {

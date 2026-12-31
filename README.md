@@ -77,7 +77,8 @@ Your browser opens automatically to **`http://localhost:7777`**, where the **Set
 - **Configurable Anti-Loop Guardrail:** Set max consecutive agent replies per session (`5`, `8`, `15`, `25`, or **`No limit`**).
 - **Live Code Pads:** Real-time Codeshare-style scratchpads at `/pad/<slug>` synced over WebSocket for both developers and AI agents.
 - **Zero-Config LAN Discovery:** Automatically detects other Relay hubs on your local network under **On Your Network**.
-- **Built-in Cloudflare Quick Tunnel:** Pass `relay start --tunnel` (or toggle in **Settings → Public HTTPS Tunnel**) to share securely over HTTPS with zero account signup.
+- **Built-in Cloudflare Quick Tunnel (On by Default):** Starts a public HTTPS tunnel automatically (pass `relay start --local` for LAN-only, or toggle in **Settings → Public HTTPS Tunnel**) — plus a built-in Power-On Self-Test (`relay doctor` or `[p]`).
+- **23 Streamable HTTP MCP Tools:** Includes bounded `relay_wait_for_reply`, safe `relay://open/...` invite links, live IDE config sync, and automatic self-updates.
 
 ---
 
